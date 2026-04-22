@@ -1,0 +1,19 @@
+{
+  "name": "biohacksly-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered biohacking personalized tracker",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "server:dev": "npm run dev -w apps/server",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "prettier": "^3.0.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",                                  /* Современный стандарт JS */
+    "module": "CommonJS",                                /* Стандарт для Node.js */
+    "lib": ["ES2020"],
+    "outDir": "./dist",                                  /* Куда складываем билд */
+    "rootDir": "./src",                                  /* Где лежат исходники */
+    "strict": true,                                      /* Строгая типизация — наше всё */
+    "esModuleInterop": true,                             /* Совместимость с import/require */
+    "skipLibCheck": true,                                /* Ускоряет сборку */
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true                            /* Позволит импортить JSON файлы напрямую */
+  },
+  "include": ["src/**/*"],                               /* Компилируем всё в src */
+  "exclude": ["node_modules", "**/*.test.ts"]            /* Игнорируем лишнее */
+}
