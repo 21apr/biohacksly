@@ -10,7 +10,9 @@ const ParamDefinitionSchema = new mongoose.Schema({
   dataType: {
     type: String,
     enum: ['number', 'boolean', 'string', 'scale', 'time'],
-    required: function() { return this.type === 'parameter'; }
+    required: function(this: any) {
+      return this.type === 'parameter';
+    }
   },
 
   aiContext: String,
