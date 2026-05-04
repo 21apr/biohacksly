@@ -1,31 +1,28 @@
 services:
-  mongodb:
-    image: mongo:6.0 # Лучше фиксировать версию, чтобы не было сюрпризов при обновлении
-    container_name: biohacksly_db
-    restart: always
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_DB_ADMIN_USER}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_DB_ADMIN_PASSWORD}
-    ports:
-      - "27017:27017"
-    volumes:
-      - biohacksly_data:/data/db
-
   server:
     build:
       context: .  # Важно: точка указывает на корень проекта
       dockerfile: apps/server/Dockerfile # Путь к самому файлу докера
     container_name: biohacksly_server
     restart: always
-    depends_on:
-      - mongodb
+    networks:
+      - nginx_network
+      - global_network
+    ports:
+      - "27017:27017" # Только дома открываем дверь для Compass
     env_file:
       - .env
     environment:
-      # Формируем строку подключения с учетом авторизации
-      MONGODB_URI: mongodb://${MONGO_DB_ADMIN_USER}:${MONGO_DB_ADMIN_PASSWORD}@mongodb:27017/biohacksly?authSource=admin
+      MONGODB_URI: mongodb://${MONGO_DB_ADMIN_USER}:${MONGO_DB_ADMIN_PASSWORD}@shared_mongodb:27017/biohacksly?authSource=admin
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       PORT: 3000
 
 volumes:
   biohacksly_data:
+    external: true
+
+networks:
+  nginx_network:
+    external: true
+  global_network:
+    external: true
