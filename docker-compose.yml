@@ -8,8 +8,6 @@ services:
     networks:
       - nginx_network
       - global_network
-    ports:
-      - "27017:27017" # Только дома открываем дверь для Compass
     env_file:
       - .env
     environment:
