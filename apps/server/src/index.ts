@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
 import { analyzeDailyLog } from './services/gemini.service';
+import { apiKeyAuth } from './middlewares/auth';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -37,7 +38,7 @@ app.get('/health', (req: Request, res: Response) => {
   res.json({ status: 'ok', message: 'Biohacksly server is running' });
 });
 
-app.post('/api/logs', async (req: Request, res: Response) => {
+app.post('/api/logs', apiKeyAuth, async (req: Request, res: Response) => {
   try {
     // console.log('📥 Received data from Google Sheets:', JSON.stringify(req.body, null, 2));
 
