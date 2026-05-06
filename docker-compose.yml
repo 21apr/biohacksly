@@ -15,6 +15,17 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       PORT: 3000
 
+  client:
+    build:
+      context: .
+      dockerfile: apps/client/Dockerfile
+    ports:
+      - "8080:80"
+    container_name: biohacksly_client
+    restart: unless-stopped
+    networks:
+      - nginx_network
+
 volumes:
   biohacksly_data:
     external: true
