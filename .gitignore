@@ -9,9 +9,11 @@ lerna-debug.log*
 
 node_modules/
 .git
+PROJECT_CONTEXT.*.md
 
 .env
 *.env
+.env.development
 
 dist/
 build/

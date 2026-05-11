@@ -1,0 +1,19 @@
+{
+  "landing": {
+    "title": "Biohacksly <1>is coming...</1>",
+    "description": "Your personal AI guide to biohacking. We're teaching Hacksly to analyze your data to find links between habits and well-being.",
+    "cta": "I want to join beta testing",
+    "progress": "Progress: MVP Development"
+  },
+  "login": {
+    "haxly_greeting": "Hi, I'm Hacksly!",
+    "hero_title": "Your AI Sidekick in Biohacking",
+    "hero_description": "Let's find out how your breakfast affects your productivity today.",
+    "alt_text": "Hacksly the Troodon"
+  },
+  "notFound": {
+    "title": "404 - Page Not Found",
+    "description": "Sorry, that page doesn't exist.",
+    "cta": "Return to Home"
+  }
+}
