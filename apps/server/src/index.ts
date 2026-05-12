@@ -55,8 +55,8 @@ app.post("/api/auth/google", async (req, res) => {
     // Устанавливаем куку
     res.cookie("token", sessionToken, {
       httpOnly: true, // JS не имеет доступа к куке (безопасно!)
-      secure: process.env.NODE_ENV === "production", // Только через HTTPS в продакшене
-      sameSite: "lax", // Защита от CSRF
+      secure: true,
+      sameSite: "none",
       maxAge: 30 * 24 * 60 * 60 * 1000, // Срок жизни (например, 30 дней)
     });
 
