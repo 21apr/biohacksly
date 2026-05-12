@@ -21,10 +21,10 @@ RUN npm run build
 # Stage 2: Serve
 FROM nginx:stable-alpine
 
-# Копируем конфиг для Nginx (опционально, если нужен роутинг React)
-# COPY apps/client/nginx.conf /etc/nginx/conf.d/default.conf
+# Копируем наш кастомный конфиг
+COPY apps/client/nginx.conf /etc/nginx/conf.d/default.conf
 
-# Копируем билд из первого этапа
+# Копируем билд
 COPY --from=build /app/apps/client/dist /usr/share/nginx/html
 
 EXPOSE 80

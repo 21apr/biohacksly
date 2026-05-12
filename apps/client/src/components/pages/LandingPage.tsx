@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation, Trans } from 'react-i18next';
+import hackslyConstruction from '../../../assets/hacksly-construction.jpg';
 
 const LandingPage: React.FC = () => {
 	const { t } = useTranslation();
@@ -13,7 +14,7 @@ const LandingPage: React.FC = () => {
 				<div className="flex justify-center">
 					<div className="w-64 h-64 bg-white rounded-3xl shadow-xl overflow-hidden flex items-center justify-center border-4 border-white">
 						<img
-							src="/assets/hacksly-construction.jpg"
+							src={hackslyConstruction}
 							alt="Hacksly"
 							className="w-full h-full object-contain"
 						/>
