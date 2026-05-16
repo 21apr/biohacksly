@@ -25,7 +25,7 @@ export const protect = (req: Request, res: Response, next: NextFunction) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || "supersecret");
     (req as any).user = decoded;
     next();
-    
+
   } catch (err) {
     return res.status(401).json({ error: "Невалидный токен" });
   }
