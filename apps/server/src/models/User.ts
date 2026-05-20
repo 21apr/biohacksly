@@ -11,12 +11,13 @@ const userSchema = new mongoose.Schema({
     encryptedData: String,
     iv: String,
   },
+  googleAccessToken: {
+    encryptedData: String,
+    iv: String,
+  },
   healthPermissions: {
     ifFitnessConnected: { type: Boolean, default: false },
-    ifSleepConnected: { type: Boolean, default: false },
-    ifNutritionConnected: { type: Boolean, default: false },
-    ifHeartRateConnected: { type: Boolean, default: false },
-    ifLocationConnected: { type: Boolean, default: false },
+    grantedScopes: [String], // Сюда можно сохранить то, что реально одобрил юзер в tokens.scope
   },
   // Сюда потом добавим связь с его данными биохакинга
 });

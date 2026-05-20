@@ -9,65 +9,37 @@ import { authGoogle } from "./services/auth.service";
 import { Log } from "./models/DailyLog";
 import { ParamDefinition } from "./models/ParamDefinition";
 import { seedParamDefinitions } from "./services/seedParams";
+import googleRoutes from "./routes/googleRoutes";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const MONGODB_URI =
   process.env.MONGODB_URI || "mongodb://localhost:27017/biohacksly";
 
-// Функция принимает объект (data) и путь "categories.sleep.rating"
-// и возвращает значение, либо undefined, если пути нет
-// const getValueBySlug = (obj: any, slug: string) => {
-//   // На всякий случай проверяем, начинается ли путь с categories
-//   const path = slug.startsWith('categories.') ? slug : `categories.${slug}`;
-//   return path.split('.').reduce((acc, part) => acc?.[part], obj);
-// };
-const getValueBySlug = (obj: any, slug: string) => {
-  if (!obj || !obj.categories) return undefined;
+// Вспомогательная функция, которая превращает вложенный старый data.categories в плоский массив для новой базы
+const flattenOldCategories = (obj: any, prefix = "") => {
+  let results: any[] = [];
 
-  // Убираем префикс 'categories.', если он случайно дублируется в slug
-  const cleanSlug = slug.startsWith("categories.")
-    ? slug.replace("categories.", "")
-    : slug;
+  for (const key in obj) {
+    if (obj.hasOwnProperty(key)) {
+      const currentSlug = prefix ? `${prefix}.${key}` : key;
 
-  return cleanSlug
-    .split(".")
-    .reduce((acc, part) => acc?.[part], obj.categories);
-};
-
-// Хелпер для сборки плоского массива слагав обратно в дерево объектов
-const buildTreeFromSchema = (schema: any[], userId: string, targetDateStr: string) => {
-  const result: any = {
-    userId,
-    date: targetDateStr,
-    categories: {}
-  };
-
-  schema.forEach(item => {
-    // Убираем префикс categories., если он есть в слуге
-    const cleanSlug = item.slug.startsWith('categories.')
-      ? item.slug.replace('categories.', '')
-      : item.slug;
-
-    const parts = cleanSlug.split('.'); // ['sleep', 'fell_asleep']
-    let current = result.categories;
-
-    parts.forEach((part: string, index: number) => {
-      if (index === parts.length - 1) {
-        // Если это последний элемент (само поле), сохраняем значение
-        // На фронте мы упаковывали данные в {value, note} для полей с заметками
-        current[part] = item.value;
+      // Если внутри лежит объект, но это НЕ объект заметки { value, note }, идем глубже рекурсивно
+      if (typeof obj[key] === "object" && obj[key] !== null && !("value" in obj[key])) {
+        results = results.concat(flattenOldCategories(obj[key], currentSlug));
       } else {
-        // Если это промежуточная категория/подкатегория, создаем объект, если его нет
-        if (!current[part]) {
-          current[part] = {};
-        }
-        current = current[part];
-      }
-    });
-  });
+        // Если это конечная точка или объект старой заметки
+        const hasNote = obj[key] && typeof obj[key] === "object" && "value" in obj[key];
 
-  return result;
+        results.push({
+          slug: currentSlug,
+          value: hasNote ? obj[key].value : obj[key],
+          note: hasNote ? obj[key].note || "" : "",
+        });
+      }
+    }
+  }
+  return results;
 };
 
 // Middlewares
@@ -103,125 +75,125 @@ app.get("/api/auth/me", protect, (req: any, res: Response) => {
   res.json({ authenticated: true, user: req.user });
 });
 
-app.post("/api/auth/google", async (req, res) => {
-  const { code } = req.body;
-
-  if (!code) {
-    return res.status(400).json({ error: "No code provided" });
-  }
-
-  try {
-    // Ждем выполнения функции авторизации
-    const { user, sessionToken } = await authGoogle(code);
-
-    // Устанавливаем куку
-    res.cookie("token", sessionToken, {
-      httpOnly: true, // JS не имеет доступа к куке (безопасно!)
-      secure: true,
-      sameSite: "none",
-      maxAge: 30 * 24 * 60 * 60 * 1000, // Срок жизни (например, 30 дней)
-    });
-
-    // Перенаправляем пользователя на фронтенд или отправляем успех
-    res.json({ user, message: "Успешно авторизован, паспорт в куках!" });
-  } catch (err) {
-    console.error("Ошибка в authGoogle:", err);
-    // Отправляем 401 (Unauthorized), если проблема с токеном Гугла
-    return res.status(401).json({ error: "Authentication failed" });
-  }
-});
+app.use("/api/auth", googleRoutes);
 
 app.post("/api/logs", apiKeyAuth, async (req: Request, res: Response) => {
   try {
-    // console.log('📥 Received data from Google Sheets:', JSON.stringify(req.body, null, 2));
+    const { userId, date, categories } = req.body;
 
-    const { userId, date } = req.body;
+    if (!userId || !date || !categories) {
+      return res.status(400).json({ error: "В логе из таблиц отсутствуют ключевые поля" });
+    }
 
+    const targetDate = new Date(date);
+    targetDate.setUTCHours(0, 0, 0, 0);
+
+    // 1. Прогоняем вложенные категории из Google Sheets через «скалку» рекурсии
+    const flatMetrics = flattenOldCategories(categories);
+
+    // 2. Сохраняем в новую чистую коллекцию логов
     const updatedLog = await Log.findOneAndUpdate(
-      { "data.userId": userId, "data.date": date },
-      { data: req.body, receivedAt: new Date() },
-      { upsert: true, new: true },
+      { userId, date: targetDate },
+      { metrics: flatMetrics },
+      { upsert: true, new: true }
     );
 
+    // ИИ-инсайт (оставляем старую логику работы с Gemini, передавая плоский массив или адаптированный текст)
     let aiInsight = "Режим ИИ отключен для экономии квоты.";
-
     if (process.env.ENABLE_AI === "true") {
-      aiInsight = await analyzeDailyLog(req.body);
-      console.log("🤖 Gemini Insight:", aiInsight);
-    } else {
-      console.log("🤖 AI is in standby mode (ENABLE_AI=false)");
+      aiInsight = await analyzeDailyLog(flatMetrics); // Не забудь адаптировать промпт внутри сервиса под массив!
     }
 
     res.status(200).json({
-      message: "Data processed",
+      message: "Старые данные успешно мигрированы в новую структуру!",
       id: updatedLog._id,
       insight: aiInsight,
     });
   } catch (error) {
-    console.error("❌ Error saving log:", error);
+    console.error("❌ Ошибка адаптера старых логов:", error);
     res.status(500).json({ error: "Internal server error" });
   }
 });
+// app.post("/api/logs", apiKeyAuth, async (req: Request, res: Response) => {
+//   try {
+//     // console.log('📥 Received data from Google Sheets:', JSON.stringify(req.body, null, 2));
+
+//     const { userId, date } = req.body;
+
+//     const updatedLog = await Log.findOneAndUpdate(
+//       { "data.userId": userId, "data.date": date },
+//       { data: req.body, receivedAt: new Date() },
+//       { upsert: true, new: true },
+//     );
+
+//     let aiInsight = "Режим ИИ отключен для экономии квоты.";
+
+//     if (process.env.ENABLE_AI === "true") {
+//       aiInsight = await analyzeDailyLog(req.body);
+//       console.log("🤖 Gemini Insight:", aiInsight);
+//     } else {
+//       console.log("🤖 AI is in standby mode (ENABLE_AI=false)");
+//     }
+
+//     res.status(200).json({
+//       message: "Data processed",
+//       id: updatedLog._id,
+//       insight: aiInsight,
+//     });
+//   } catch (error) {
+//     console.error("❌ Error saving log:", error);
+//     res.status(500).json({ error: "Internal server error" });
+//   }
+// });
 
 app.get("/api/user/daily-schema", protect, async (req: any, res) => {
   try {
-    const { date } = req.query; // Получаем, например, '2026-05-15'
-    const userId = (req as any).user?.userId; // ID пользователя из авторизации
+    const { date } = req.query;
+    const userId = req.user?.userId;
 
-    // 1. Получаем из базы лог за этот день
-    const targetDateStr = new Date(date as string).toISOString().split("T")[0] + "T00:00:00Z";
+    const targetDate = new Date(date as string);
+    targetDate.setUTCHours(0, 0, 0, 0);
 
-    const dailyLog = await Log.findOne({
-      "data.userId": userId, // Поиск вложенного поля userId
-      "data.date": targetDateStr, // Поиск вложенной строки даты
+    const dailyLog = await Log.findOne({ userId, date: targetDate });
+
+    // 1. УБИРАЕМ type: "parameter", чтобы забрать и группы тоже!
+    const activeDefinitions = await ParamDefinition.find({
+      isActive: true
     });
 
-    // 2. Получаем ВСЕ активные параметры-определения из справочника
-    // Нам нужны только 'parameter', группы мы можем собирать на фронте при желании
-    const activeParams = await ParamDefinition.find({
-      isActive: true,
-      type: "parameter",
-    });
+    // 2. Формируем схему для фронтенда
+    const schema = activeDefinitions.map((param) => {
+      // Ищем, сохранены ли данные для этого слага
+      const savedMetric = dailyLog?.metrics?.find((m: any) => m.slug === param.slug);
 
-    // 3. Динамически формируем схему для фронтенда
-    // 3. Динамически формируем схему для фронтенда
-    const schema = activeParams.map((param) => {
-      const savedValue = dailyLog?.data
-        ? getValueBySlug(dailyLog.data, param.slug)
-        : undefined;
-
-      // Задаем корректные дефолтные значения под типы данных
+      // Определяем дефолтные значения для типов данных
       let defaultValue: any = "";
       if (param.dataType === "boolean") defaultValue = false;
       if (param.dataType === "number") defaultValue = 0;
-      if (param.dataType === "scale") defaultValue = 5; // Середина шкалы 1-10 вместо нуля
+      if (param.dataType === "scale") defaultValue = 5;
       if (param.dataType === "time") defaultValue = "00:00";
-
-      // Специфический хак для сложных комбинированных объектов из твоего JSON (типа other_personal_projects)
-      // Если у нас в базе еще нет записи, инициализируем пустую структуру объекта, чтобы фронтенд не упал
-      if (
-        param.slug.includes("other_personal_projects") &&
-        savedValue === undefined
-      ) {
-        defaultValue = { value: 0, note: "" };
-      }
 
       return {
         slug: param.slug,
         label: param.name,
         category: param.category,
+        type: param.type, // <-- ОБЯЗАТЕЛЬНО прокидываем тип ('group' или 'parameter')
         uiType: param.dataType,
-        value: savedValue !== undefined ? savedValue : defaultValue,
+        // Для групп значение не нужно, для параметров — объект { value, note }
+        value: param.type === 'group'
+          ? null
+          : (savedMetric
+              ? { value: savedMetric.value, note: savedMetric.note || "" }
+              : { value: defaultValue, note: "" }),
         scaleLabels: param.scaleLabels
           ? Object.fromEntries(param.scaleLabels)
           : undefined,
       };
     });
 
-    // Возвращаем готовую схему
     res.json({ schema });
   } catch (error) {
-    console.error("Ошибка генерации динамической схемы:", error);
+    console.error("Ошибка генерации схемы:", error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
@@ -229,46 +201,55 @@ app.get("/api/user/daily-schema", protect, async (req: any, res) => {
 app.post("/api/user/daily-save", protect, async (req: any, res: Response) => {
   try {
     const { date, schema } = req.body;
-    const userId = req.user?.userId; // Берем ID пользователя из токена авторизации
+    const userId = req.user?.userId;
 
     if (!date || !schema || !Array.isArray(schema)) {
-      return res.status(400).json({ error: "Неверный формат данных: требуется date и массив schema" });
+      return res.status(400).json({ error: "Неверный формат данных" });
     }
 
-    // 1. Приводим дату к строковому формату начала дня (как в твоем GET роуте)
-    const targetDateStr = new Date(date).toISOString().split("T")[0] + "T00:00:00Z";
+    const targetDate = new Date(date);
+    targetDate.setUTCHours(0, 0, 0, 0);
 
-    // 2. Превращаем плоский массив инпутов фронтенда во вложенную структуру для MongoDB/Gemini
-    const structuredData = buildTreeFromSchema(schema, userId, targetDateStr);
+    // 1. Фильтруем и трансформируем только ЗАПОЛНЕННЫЕ метрики
+    const metricsToSave = schema
+      .filter((item: any) => item.type !== 'group')
+      .map((item: any) => {
+        // Достаем чистое значение и заметку
+        const value = item.value && typeof item.value === 'object' && 'value' in item.value ? item.value.value : item.value;
+        const note = item.value && typeof item.value === 'object' && 'note' in item.value ? item.value.note : "";
 
-    // 3. Ищем существующий лог по тем же критериям, что и в GET запросе
-    const dailyLog = await Log.findOne({
-      "data.userId": userId,
-      "data.date": targetDateStr,
-    });
+        return {
+          slug: item.slug,
+          value,
+          note: note.trim() // Убираем случайные пробелы
+        };
+      })
+      .filter((metric: any) => {
+        // Условие фильтрации: что мы считаем "пустым" и НЕ хотим сохранять?
 
-    if (!dailyLog) {
-      // 4. Если лога нет — создаем новый документ
-      const newLog = new Log({
-        userId: new mongoose.Types.ObjectId(userId), // Полезно для реляционных связей в корне
-        date: new Date(targetDateStr),               // Чистая дата в корне
-        data: structuredData,                        // Наш красивый вложенный объект с categories
-        receivedAt: new Date()
+        // 1. Если есть текстовая заметка — сохраняем ВСЕГДА, даже если значение по дефолту
+        if (metric.note !== "") return true;
+
+        // 2. Если значение — пустая строка или null/undefined — это пустой инпут, выкидываем
+        if (metric.value === "" || metric.value === null || metric.value === undefined) return false;
+
+        // 3. Специфика для шкал (scale): если дефолт 5 и заметки нет, нужно ли сохранять?
+        // Тут на твое усмотрение. Но лучше сохранять, только если пользователь осознанно потрогал инпут.
+        // Для простоты: строки, числа и булевы значения, которые не пусты, оставляем.
+        return true;
       });
-      await newLog.save();
-      console.log(`📝 Создан новый лог BioHacksly за дату: ${targetDateStr}`);
-    } else {
-      // 5. Если лог уже был — просто обновляем поле data
-      dailyLog.data = structuredData;
-      dailyLog.receivedAt = new Date(); // Обновляем время изменения
-      await dailyLog.save();
-      console.log(`🔄 Обновлен существующий лог BioHacksly за дату: ${targetDateStr}`);
-    }
 
-    res.json({ success: true, message: "Хаксли успешно все залогировал! 🦖" });
+    // 2. Сохраняем в базу только то, что прошли фильтр
+    await Log.findOneAndUpdate(
+      { userId, date: targetDate },
+      { metrics: metricsToSave },
+      { upsert: true, new: true }
+    );
+
+    res.json({ success: true, message: "Сохранили только важные метрики! 🦖" });
   } catch (error: any) {
-    console.error("ОШИБКА СОХРАНЕНИЯ ЛОГА:", error);
-    res.status(500).json({ error: "Internal Server Error", details: error.message });
+    console.error("Ошибка сохранения лога:", error);
+    res.status(500).json({ error: "Internal Server Error" });
   }
 });
 

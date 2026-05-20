@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { DatePicker } from './DatePicker';
 import { CategoryAccordion } from './CategoryAccordion';
 import { NoteModal } from './NoteModal';
+import GoogleFitConnect from './GoogleFitConnect';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -9,6 +10,7 @@ interface SchemaItem {
   slug: string;
   label: string;
   category: string;
+  type: 'group' | 'parameter';
   uiType: any;
   value: any;
   scaleLabels?: Record<string, string>;
@@ -105,7 +107,7 @@ const Dashboard = () => {
       <h1 className="text-2xl font-black text-green-800 tracking-tight text-center">
         BioHacksly Дашборд
       </h1>
-
+      <GoogleFitConnect />
       {/* Наш новый гибкий переключатель дат */}
       <DatePicker selectedDate={selectedDate} onChange={setSelectedDate} />
 

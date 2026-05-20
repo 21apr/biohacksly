@@ -1,4 +1,4 @@
-import { GoogleLogin, useGoogleLogin } from "@react-oauth/google";
+import { GoogleLogin } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTranslation } from "react-i18next";
@@ -9,34 +9,6 @@ function LoginView() {
   const { updateUser } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
-
-  const login = useGoogleLogin({
-    // Изменяем flow на 'auth-code', чтобы сервер мог получить Refresh Token
-    flow: 'auth-code',
-    // Добавляем необходимые Scopes для Google Fit
-    scope: 'openid profile email https://www.googleapis.com/auth/fitness.activity.read https://www.googleapis.com/auth/fitness.sleep.read https://www.googleapis.com/auth/fitness.heart_rate.read',
-    overrideScope: true,
-    onSuccess: async (codeResponse) => {
-      try {
-        // Теперь мы отправляем на сервер не 'token', а 'code' (authorization code)
-        const response = await fetch(`${API_URL}/api/auth/google`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: codeResponse.code }),
-          credentials: 'include'
-        });
-
-        const data = await response.json();
-        if (data.user) {
-          updateUser(data.user);
-          navigate('/dashboard');
-        }
-      } catch (error) {
-        console.error('Ошибка авторизации:', error);
-      }
-    },
-    onError: (error) => console.log('Login Failed:', error)
-  });
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-between p-6 font-sans">
@@ -72,13 +44,7 @@ function LoginView() {
 
       {/* Footer / Auth Button */}
       <footer className="w-full max-w-md pb-8">
-        <button
-          onClick={() => login()}
-          className="bg-blue-500 text-white p-2 rounded"
-        >
-          Войти с Google Fit
-        </button>
-        {/* <GoogleLogin
+        <GoogleLogin
           onSuccess={async (credentialResponse) => {
             try {
               const response = await fetch(`${API_URL}/api/auth/google`, {
@@ -102,7 +68,7 @@ function LoginView() {
             console.log('Login Failed');
           }}
           useOneTap
-        /> */}
+        />
         <p className="text-center text-xs text-slate-400 mt-6 uppercase tracking-widest">
           Version 0.1.0 Beta
         </p>
