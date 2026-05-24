@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DatePicker } from './DatePicker';
-import { CategoryAccordion } from './CategoryAccordion';
-import { NoteModal } from './NoteModal';
-import GoogleFitConnect from './GoogleFitConnect';
+import { DatePicker } from '../ui/DatePicker';
+import { CategoryAccordion } from '../ui/CategoryAccordion';
+import { NoteModal } from '../ui/NoteModal';
+import GoogleFitConnect from '../ui/GoogleFitConnect';
 import type { SchemaItem } from '@biohacksly/shared';
-import { API_URL } from '../config';
+import { API_URL } from '../../config';
 
 const Dashboard = () => {
   const { t } = useTranslation();

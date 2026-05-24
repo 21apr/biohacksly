@@ -1,5 +1,5 @@
-import { useAuth } from '../context/AuthContext';
-import { API_URL } from '../config';
+import { useAuth } from '../../context/AuthContext';
+import { API_URL } from '../../config';
 import { useTranslation } from 'react-i18next';
 
 const GoogleFitConnect = () => {

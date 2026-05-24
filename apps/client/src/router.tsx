@@ -1,10 +1,10 @@
 import { createBrowserRouter } from "react-router-dom";
-import LoginView from "./components/LoginView";
-import Dashboard from "./components/Dashboard";
-import NotFound from "./components/NotFound";
-import { ProtectedRoute, PublicRoute } from "./components/AuthGuards";
+import LoginView from "./components/pages/LoginView";
+import Dashboard from "./components/pages/Dashboard";
+import NotFound from "./components/pages/NotFound";
+import { ProtectedRoute, PublicRoute } from "./components/guards/AuthGuards";
 import LandingPage from "./components/pages/LandingPage";
-import { OAuthCallback } from "./components/OAuthCallback";
+import { OAuthCallback } from "./components/pages/OAuthCallback";
 
 
 export const router = createBrowserRouter([

@@ -1,8 +1,8 @@
 import { GoogleLogin } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
-import { API_URL } from "../config";
+import { API_URL } from "../../config";
 
 function LoginView() {
   const { updateUser } = useAuth();
