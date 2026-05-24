@@ -31,7 +31,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ selectedDate, onChange }
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tomorrowStr = tomorrow.toISOString().split('T')[0];
 
-    let mainLabel = '';
+    let mainLabel: string;
     if (dateStr === todayStr) mainLabel = t('datepicker.today');
     else if (dateStr === yesterdayStr) mainLabel = t('datepicker.yesterday');
     else if (dateStr === tomorrowStr) mainLabel = t('datepicker.tomorrow');

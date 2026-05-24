@@ -1,15 +1,20 @@
-import { Router, Response } from "express";
+import { Router, Response, NextFunction } from "express";
 import { protect } from "../middlewares/auth";
+import { AppError } from "../middlewares/errorHandler";
 import { Log } from "../models/DailyLog";
 import { ParamDefinition } from "../models/ParamDefinition";
 import type { SchemaItem, MetricValue } from "@biohacksly/shared";
 
 const router = Router();
 
-router.get("/daily-schema", protect, async (req: any, res: Response) => {
+router.get("/daily-schema", protect, async (req: any, res: Response, next: NextFunction) => {
   try {
     const { date } = req.query;
     const userId = req.user?.userId;
+
+    if (!date) {
+      throw new AppError("Date query parameter is required", 400);
+    }
 
     const targetDate = new Date(date as string);
     targetDate.setUTCHours(0, 0, 0, 0);
@@ -48,18 +53,17 @@ router.get("/daily-schema", protect, async (req: any, res: Response) => {
 
     res.json({ schema });
   } catch (error) {
-    console.error("[USER] Error generating schema:", error);
-    res.status(500).json({ error: "Internal Server Error" });
+    next(error);
   }
 });
 
-router.post("/daily-save", protect, async (req: any, res: Response) => {
+router.post("/daily-save", protect, async (req: any, res: Response, next: NextFunction) => {
   try {
     const { date, schema } = req.body;
     const userId = req.user?.userId;
 
     if (!date || !schema || !Array.isArray(schema)) {
-      return res.status(400).json({ error: "Invalid request format" });
+      throw new AppError("Invalid request format", 400);
     }
 
     const targetDate = new Date(date);
@@ -91,9 +95,8 @@ router.post("/daily-save", protect, async (req: any, res: Response) => {
     );
 
     res.json({ success: true, message: "Saved important metrics only!" });
-  } catch (error: any) {
-    console.error("[USER] Error saving log:", error);
-    res.status(500).json({ error: "Internal Server Error" });
+  } catch (error) {
+    next(error);
   }
 });
 

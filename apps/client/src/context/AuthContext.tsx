@@ -1,75 +1,77 @@
+/* eslint-disable react-refresh/only-export-components */
+
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { User } from '../models/userModel';
 import { API_URL } from '../config';
 
 type AuthContextProps = {
-    user: User | null;
-    loading: boolean;
-    error: string | null;
-    updateUser: (user: User) => void;
-    updateFitnessStatus: (isConnected: boolean) => void;
+  user: User | null;
+  loading: boolean;
+  error: string | null;
+  updateUser: (user: User) => void;
+  updateFitnessStatus: (isConnected: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextProps | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-    const [user, setUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        const checkAuth = async () => {
-            try {
-                setLoading(true);
-                const res = await fetch(`${API_URL}/api/auth/me`, {
-                    credentials: 'include',
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    setUser(data.user);
-                } else if (res.status === 401) {
-                    setUser(null);
-                } else {
-                    throw new Error("Failed to fetch user");
-                }
-            } catch (err: any) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        checkAuth();
-    }, []);
-
-    const updateUser = (newUser: User) => {
-        setUser(newUser);
-    };
-
-    const updateFitnessStatus = (isConnected: boolean) => {
-        setUser((prevUser) => {
-            if (!prevUser) return null;
-            return {
-                ...prevUser,
-                healthPermissions: {
-                    ...prevUser.healthPermissions,
-                    ifFitnessConnected: isConnected,
-                },
-            };
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch(`${API_URL}/api/auth/me`, {
+          credentials: 'include',
         });
+        if (res.ok) {
+          const data = await res.json();
+          setUser(data.user);
+        } else if (res.status === 401) {
+          setUser(null);
+        } else {
+          throw new Error("Failed to fetch user");
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
     };
 
-    return (
-        <AuthContext.Provider value={{ user, loading, error, updateUser, updateFitnessStatus }}>
-            {children}
-        </AuthContext.Provider>
-    );
+    checkAuth();
+  }, []);
+
+  const updateUser = (newUser: User) => {
+    setUser(newUser);
+  };
+
+  const updateFitnessStatus = (isConnected: boolean) => {
+    setUser((prevUser) => {
+      if (!prevUser) return null;
+      return {
+        ...prevUser,
+        healthPermissions: {
+          ...prevUser.healthPermissions,
+          ifFitnessConnected: isConnected,
+        },
+      };
+    });
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, loading, error, updateUser, updateFitnessStatus }}>
+      {children}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error("useAuth must be used within an AuthProvider");
-    }
-    return context;
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
 };

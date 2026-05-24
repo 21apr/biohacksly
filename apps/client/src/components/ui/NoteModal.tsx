@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface NoteModalProps {
@@ -18,10 +18,6 @@ export const NoteModal: React.FC<NoteModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const [text, setText] = useState(currentNote);
-
-  useEffect(() => {
-    if (isOpen) setText(currentNote);
-  }, [isOpen, currentNote]);
 
   if (!isOpen) return null;
 

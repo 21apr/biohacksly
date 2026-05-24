@@ -1,8 +1,9 @@
-import express from "express";
+import express, { NextFunction } from "express";
 import { google } from "googleapis";
 import { authGoogle } from "../services/auth.service";
 import { User } from "../models/User";
 import { protect } from "../middlewares/auth";
+import { AppError } from "../middlewares/errorHandler";
 import { encryptToken } from "../scripts/crypto";
 
 const router = express.Router();
@@ -26,14 +27,14 @@ router.get("/me", protect, (req: any, res) => {
   res.json({ authenticated: true, user: req.user });
 });
 
-router.post("/google", async (req, res) => {
-  const { token } = req.body;
-
-  if (!token) {
-    return res.status(400).json({ error: "No token provided" });
-  }
-
+router.post("/google", async (req, res, next: NextFunction) => {
   try {
+    const { token } = req.body;
+
+    if (!token) {
+      throw new AppError("No token provided", 400);
+    }
+
     const { user, sessionToken } = await authGoogle(token);
 
     res.cookie("token", sessionToken, {
@@ -45,8 +46,7 @@ router.post("/google", async (req, res) => {
 
     res.json({ user, message: "Authenticated successfully" });
   } catch (err) {
-    console.error("[AUTH] google auth error:", err);
-    return res.status(401).json({ error: "Authentication failed" });
+    next(err instanceof AppError ? err : new AppError("Authentication failed", 401));
   }
 });
 
@@ -63,13 +63,13 @@ router.get("/google-fit/url", protect, (req: any, res) => {
   res.json({ url });
 });
 
-router.post("/callback", protect, async (req: any, res) => {
+router.post("/callback", protect, async (req: any, res, next: NextFunction) => {
   try {
     const { code } = req.body;
     const userId = req.user.userId;
 
     if (!code) {
-      return res.status(400).json({ error: "Authorization code is missing" });
+      throw new AppError("Authorization code is missing", 400);
     }
 
     const oauth2Client = createOAuthClient();
@@ -77,7 +77,7 @@ router.post("/callback", protect, async (req: any, res) => {
 
     const user = await User.findById(userId);
     if (!user) {
-      return res.status(404).json({ error: "User not found" });
+      throw new AppError("User not found", 404);
     }
 
     if (tokens.access_token) {
@@ -97,21 +97,18 @@ router.post("/callback", protect, async (req: any, res) => {
       success: true,
       message: "Google Fit connected successfully!",
     });
-  } catch (error: any) {
-    console.error("[AUTH] Google Fit connection error:", error);
-    res
-      .status(500)
-      .json({ error: "Internal Server Error", details: error.message });
+  } catch (error) {
+    next(error);
   }
 });
 
-router.post("/google-fit/disconnect", protect, async (req: any, res) => {
+router.post("/google-fit/disconnect", protect, async (req: any, res, next: NextFunction) => {
   try {
     const userId = req.user.userId;
 
     const user = await User.findById(userId);
     if (!user) {
-      return res.status(404).json({ error: "User not found" });
+      throw new AppError("User not found", 404);
     }
 
     user.googleAccessToken = undefined;
@@ -125,9 +122,8 @@ router.post("/google-fit/disconnect", protect, async (req: any, res) => {
     await user.save();
 
     res.json({ success: true, message: "Google Fit disconnected successfully" });
-  } catch (error: any) {
-    console.error("[AUTH] Google Fit disconnect error:", error);
-    res.status(500).json({ error: "Internal Server Error" });
+  } catch (error) {
+    next(error);
   }
 });
 

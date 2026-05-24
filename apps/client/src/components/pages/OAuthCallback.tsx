@@ -3,29 +3,29 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { API_URL } from '../../config';
 
+const urlParams = new URLSearchParams(window.location.search);
+const initialCode = urlParams.get('code');
+
 export const OAuthCallback = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>(
+    initialCode ? 'loading' : 'error'
+  );
+  const [errorMsg, setErrorMsg] = useState(
+    initialCode ? '' : 'Google authorization code not found in URL'
+  );
   const hasSent = useRef(false);
 
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const code = urlParams.get('code');
+    if (!initialCode) return;
 
-    if (!code) {
-      setStatus('error');
-      setErrorMsg('Google authorization code not found in URL');
-      return;
-    }
-
-    if (code && !hasSent.current) {
+    if (!hasSent.current) {
       hasSent.current = true;
       fetch(`${API_URL}/api/auth/callback`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code: initialCode }),
         credentials: 'include',
       })
         .then((res) => {

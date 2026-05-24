@@ -37,20 +37,29 @@ const Dashboard = () => {
       });
   }, [selectedDate]);
 
-  const handleUpdate = (slug: string, newValue: any) => {
+  const handleUpdate = (slug: string, newValue: unknown) => {
     setSchema((prev) =>
       prev.map((item) => (item.slug === slug ? { ...item, value: newValue } : item))
     );
   };
 
   const saveAll = async () => {
-    await fetch(`${API_URL}/api/user/daily-save`, {
-      method: 'POST',
-      body: JSON.stringify({ date: selectedDate, schema }),
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-    });
-    alert('Hacksly saved everything! 🦖');
+    try {
+      const res = await fetch(`${API_URL}/api/user/daily-save`, {
+        method: 'POST',
+        body: JSON.stringify({ date: selectedDate, schema }),
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Save failed');
+      }
+      alert('Hacksly saved everything! 🦖');
+    } catch (err) {
+      console.error('Save failed:', err);
+      alert('Failed to save. Check console for details.');
+    }
   };
 
   const openNoteModal = (slug: string, label: string, currentNote: string) => {
@@ -110,6 +119,7 @@ const Dashboard = () => {
       )}
 
       <NoteModal
+        key={noteModal.isOpen ? noteModal.slug : 'closed'}
         isOpen={noteModal.isOpen}
         title={noteModal.label}
         currentNote={noteModal.currentNote}

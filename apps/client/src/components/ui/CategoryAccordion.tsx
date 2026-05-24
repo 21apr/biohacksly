@@ -6,7 +6,7 @@ import type { SchemaItem } from '@biohacksly/shared';
 interface CategoryAccordionProps {
   categoryName: string;
   items: SchemaItem[];
-  onItemChange: (slug: string, newValue: any) => void;
+  onItemChange: (slug: string, newValue: unknown) => void;
   onOpenNote: (slug: string, label: string, currentNote: string) => void;
 }
 
@@ -75,7 +75,7 @@ export const CategoryAccordion: React.FC<CategoryAccordionProps> = ({
 interface SubCategoryGroupProps {
   group: SchemaItem;
   childParameters: SchemaItem[];
-  onItemChange: (slug: string, newValue: any) => void;
+  onItemChange: (slug: string, newValue: unknown) => void;
   onOpenNote: (slug: string, label: string, currentNote: string) => void;
 }
 

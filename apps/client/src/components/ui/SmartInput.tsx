@@ -4,27 +4,19 @@ import type { SchemaItem } from '@biohacksly/shared';
 
 interface SmartInputProps {
   item: SchemaItem;
-  onChange: (slug: string, newValue: any) => void;
+  onChange: (slug: string, newValue: unknown) => void;
   onOpenNote: (slug: string, label: string, currentNote: string) => void;
 }
 
-export const SmartInput: React.FC<SmartInputProps> = ({ item, onChange, onOpenNote }) => {
+const NoteButton: React.FC<{
+  slug: string;
+  label: string;
+  dataNote: string;
+  onOpenNote: (slug: string, label: string, currentNote: string) => void;
+}> = ({ slug, label, dataNote, onOpenNote }) => {
   const { t } = useTranslation();
-  const { uiType, label, value, slug, scaleLabels } = item;
-  if (!uiType) return null;
 
-  const dataValue = value && typeof value === 'object' && 'value' in value ? value.value : value;
-  const dataNote = value && typeof value === 'object' && 'note' in value ? value.note : '';
-
-  const handleValueChange = (newValue: any) => {
-    if (value && typeof value === 'object' && 'note' in value) {
-      onChange(slug, { ...value, value: newValue });
-    } else {
-      onChange(slug, newValue);
-    }
-  };
-
-  const NoteButton = () => (
+  return (
     <button
       type="button"
       onClick={() => onOpenNote(slug, label, dataNote)}
@@ -37,6 +29,23 @@ export const SmartInput: React.FC<SmartInputProps> = ({ item, onChange, onOpenNo
       {dataNote.trim() ? '🟢' : '⚪'}
     </button>
   );
+};
+
+export const SmartInput: React.FC<SmartInputProps> = ({ item, onChange, onOpenNote }) => {
+  const { t } = useTranslation();
+  const { uiType, label, value, slug, scaleLabels } = item;
+  if (!uiType) return null;
+
+  const dataValue = value && typeof value === 'object' && 'value' in value ? value.value : value;
+  const dataNote = value && typeof value === 'object' && 'note' in value ? value.note : '';
+
+  const handleValueChange = (newValue: unknown) => {
+    if (value && typeof value === 'object' && 'note' in value) {
+      onChange(slug, { ...value, value: newValue });
+    } else {
+      onChange(slug, newValue);
+    }
+  };
 
   const isInlineType = uiType === 'boolean' || uiType === 'time' || uiType === 'number';
 
@@ -46,7 +55,7 @@ export const SmartInput: React.FC<SmartInputProps> = ({ item, onChange, onOpenNo
       {isInlineType ? (
         <div className="flex items-center justify-between gap-3 w-full">
           <div className="flex items-center gap-2 min-w-0">
-            <NoteButton />
+            <NoteButton slug={slug} label={label} dataNote={dataNote} onOpenNote={onOpenNote} />
             <span className="text-gray-700 font-semibold text-sm sm:text-base truncate">{label}</span>
           </div>
 
@@ -83,7 +92,7 @@ export const SmartInput: React.FC<SmartInputProps> = ({ item, onChange, onOpenNo
       ) : (
         <>
           <div className="flex items-center gap-2">
-            <NoteButton />
+            <NoteButton slug={slug} label={label} dataNote={dataNote} onOpenNote={onOpenNote} />
             <span className="text-gray-700 font-semibold text-sm sm:text-base">{label}</span>
           </div>
 

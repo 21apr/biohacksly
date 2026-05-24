@@ -1,17 +1,18 @@
-import { Router, Request, Response } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import { analyzeDailyLog } from "../services/gemini.service";
 import { apiKeyAuth } from "../middlewares/auth";
+import { AppError } from "../middlewares/errorHandler";
 import { Log } from "../models/DailyLog";
 import { flattenOldCategories } from "../utils/flattenOldCategories";
 
 const router = Router();
 
-router.post("/", apiKeyAuth, async (req: Request, res: Response) => {
+router.post("/", apiKeyAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { userId, date, categories } = req.body;
 
     if (!userId || !date || !categories) {
-      return res.status(400).json({ error: "Missing required fields: userId, date, categories" });
+      throw new AppError("Missing required fields: userId, date, categories", 400);
     }
 
     const targetDate = new Date(date);
@@ -36,8 +37,7 @@ router.post("/", apiKeyAuth, async (req: Request, res: Response) => {
       insight: aiInsight,
     });
   } catch (error) {
-    console.error("[LOGS] Error saving log:", error);
-    res.status(500).json({ error: "Internal server error" });
+    next(error);
   }
 });
 
