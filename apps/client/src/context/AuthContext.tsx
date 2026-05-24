@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { User } from '../models/userModel';
+import { API_URL } from '../config';
 
 type AuthContextProps = {
     user: User | null;
     loading: boolean;
     error: string | null;
     updateUser: (user: User) => void;
-    updateFitnessStatus: (isConnected: boolean) => void; // Новый метод для фитнес-статуса
+    updateFitnessStatus: (isConnected: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextProps | undefined>(undefined);
@@ -20,7 +21,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const checkAuth = async () => {
             try {
                 setLoading(true);
-                const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/me`, {
+                const res = await fetch(`${API_URL}/api/auth/me`, {
                     credentials: 'include',
                 });
                 if (res.ok) {
@@ -45,7 +46,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setUser(newUser);
     };
 
-    // Метод точечно обновляет вложенный флаг авторизации фитнеса в стейте юзера
     const updateFitnessStatus = (isConnected: boolean) => {
         setUser((prevUser) => {
             if (!prevUser) return null;

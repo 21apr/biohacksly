@@ -6,6 +6,7 @@ import { ProtectedRoute, PublicRoute } from "./components/AuthGuards";
 import LandingPage from "./components/pages/LandingPage";
 import { OAuthCallback } from "./components/OAuthCallback";
 
+
 export const router = createBrowserRouter([
     {
         path: "/",

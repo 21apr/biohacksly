@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SmartInput } from './SmartInput';
 import type { SchemaItem } from '@biohacksly/shared';
 
@@ -9,31 +10,19 @@ interface CategoryAccordionProps {
   onOpenNote: (slug: string, label: string, currentNote: string) => void;
 }
 
-const categoryTitles: Record<string, string> = {
-  sleep: "💤 Сон и ночной отдых",
-  activity: "🏃‍♂️ Активность и спорт",
-  nutrition: "🥑 Питание и гидратация",
-  skin_care: "🧴 Уход за кожей",
-  physio: "🩺 Физиология и цикл",
-  energy: "⚡ Динамика энергии",
-  efficiency: "🦖 Продуктивность и проекты",
-  summary: "📊 Итоги дня",
-};
-
 export const CategoryAccordion: React.FC<CategoryAccordionProps> = ({
   categoryName,
   items,
   onItemChange,
   onOpenNote,
 }) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(true);
 
-  const title = categoryTitles[categoryName] || `Категория: ${categoryName}`;
+  const title = t(`categories.${categoryName}`, { defaultValue: t('categories.fallback', { name: categoryName }) });
 
-  // Находим все группы внутри текущей категории
   const groups = items.filter(item => item.type === 'group');
 
-  // Находим параметры верхнего уровня (не принадлежащие ни одной подгруппе)
   const rootParameters = items.filter(item => {
     if (item.type === 'group') return false;
     return !groups.some(group => item.slug.startsWith(group.slug + '.'));
@@ -41,7 +30,6 @@ export const CategoryAccordion: React.FC<CategoryAccordionProps> = ({
 
   return (
     <div className="bg-gray-50 rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-      {/* Шапка главного аккордеона */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-full flex justify-between items-center p-4 bg-white hover:bg-gray-50 transition-colors border-b border-gray-100 text-left"
@@ -52,11 +40,9 @@ export const CategoryAccordion: React.FC<CategoryAccordionProps> = ({
         </span>
       </button>
 
-      {/* Контентная часть */}
       {isOpen && (
         <div className="p-3 flex flex-col gap-4">
 
-          {/* 1. Корневые параметры */}
           {rootParameters.map((item) => (
             <SmartInput
               key={item.slug}
@@ -66,7 +52,6 @@ export const CategoryAccordion: React.FC<CategoryAccordionProps> = ({
             />
           ))}
 
-          {/* 2. Сворачиваемые подгруппы */}
           {groups.map((group) => {
             const childParameters = items.filter(item => item.slug.startsWith(group.slug + '.'));
 
@@ -87,7 +72,6 @@ export const CategoryAccordion: React.FC<CategoryAccordionProps> = ({
   );
 };
 
-// --- Вспомогательный изолированный компонент для сворачиваемой подгруппы ---
 interface SubCategoryGroupProps {
   group: SchemaItem;
   childParameters: SchemaItem[];
@@ -101,12 +85,10 @@ const SubCategoryGroup: React.FC<SubCategoryGroupProps> = ({
   onItemChange,
   onOpenNote,
 }) => {
-  // По умолчанию подгруппы можно оставить открытыми (true) или закрытыми (false)
   const [isGroupOpen, setIsGroupOpen] = useState(true);
 
   return (
     <div className="bg-green-50/30 rounded-xl border border-green-100/70 overflow-hidden">
-      {/* Кликабельная шапка подгруппы */}
       <button
         onClick={() => setIsGroupOpen(!isGroupOpen)}
         className="w-full flex items-center justify-between px-3 py-2.5 bg-green-50/50 hover:bg-green-50 active:bg-green-100/50 transition-colors border-b border-green-100/30 text-left"
@@ -122,7 +104,6 @@ const SubCategoryGroup: React.FC<SubCategoryGroupProps> = ({
         </span>
       </button>
 
-      {/* Внутренние параметры подгруппы */}
       {isGroupOpen && (
         <div className="p-3 flex flex-col gap-2.5 pl-4 bg-white/50">
           {childParameters.map((childItem) => (

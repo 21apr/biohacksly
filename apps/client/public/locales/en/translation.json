@@ -1,4 +1,9 @@
 {
+  "common": {
+    "loading": "Loading data... 🔎",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
   "landing": {
     "title": "Biohacksly <1>is coming...</1>",
     "description": "Your personal AI guide to biohacking. We're teaching Hacksly to analyze your data to find links between habits and well-being.",
@@ -9,11 +14,63 @@
     "haxly_greeting": "Hi, I'm Hacksly!",
     "hero_title": "Your AI Sidekick in Biohacking",
     "hero_description": "Let's find out how your breakfast affects your productivity today.",
-    "alt_text": "Hacksly the Troodon"
+    "alt_text": "Hacksly the Troodon",
+    "error": "Token exchange error: {{detail}}"
   },
   "notFound": {
     "title": "404 - Page Not Found",
     "description": "Sorry, that page doesn't exist.",
     "cta": "Return to Home"
+  },
+  "dashboard": {
+    "title": "BioHacksly Dashboard",
+    "save_day": "Save this day"
+  },
+  "fit": {
+    "title": "Device Sync",
+    "connected_desc": "Steps, Sleep, Heart Rate syncing automatically",
+    "disconnected_desc": "Connect Google Fit logger",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "disconnect_confirm": "Disconnect Google Fit sync? Hacksly will stop collecting data automatically.",
+    "error_connect": "Error connecting to Hacksly's server",
+    "disconnected_alert": "Sync disconnected",
+    "disconnect_fail": "Failed to disconnect sync on server",
+    "callback_linking": "Linking Hacksly with Google Fit...",
+    "callback_exchanging": "Exchanging authorization tokens",
+    "callback_success": "Connected successfully!",
+    "callback_auto_sync": "Data will now sync automatically.",
+    "callback_returning": "Returning to dashboard...",
+    "callback_error": "Something went wrong",
+    "callback_return_btn": "Return to dashboard"
+  },
+  "notes": {
+    "title": "Marginal Note",
+    "placeholder": "Tell Hacksly the context: what happened, your thoughts, triggers...",
+    "add_note": "Add marginal note",
+    "note_label": "Note: {{text}}",
+    "value_label": "Value:"
+  },
+  "input": {
+    "details_placeholder": "Write details here..."
+  },
+  "categories": {
+    "sleep": "Sleep & Night Rest",
+    "activity": "Activity & Sports",
+    "nutrition": "Nutrition & Hydration",
+    "skin_care": "Skin Care",
+    "physio": "Physiology & Cycle",
+    "energy": "Energy Dynamics",
+    "efficiency": "Productivity & Projects",
+    "summary": "Day Summary",
+    "fallback": "Category: {{name}}"
+  },
+  "auth": {
+    "checking": "Hacksly is checking your authorization..."
+  },
+  "datepicker": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "tomorrow": "Tomorrow"
   }
 }

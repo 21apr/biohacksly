@@ -1,14 +1,11 @@
 import { useAuth } from '../context/AuthContext';
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { API_URL } from '../config';
+import { useTranslation } from 'react-i18next';
 
 const GoogleFitConnect = () => {
-  // Забираем юзера и функцию обновления статуса из нашего нового контекста
+  const { t } = useTranslation();
   const { user, updateFitnessStatus } = useAuth();
-
-  // Безопасно проверяем флаг подключения
   const isConnected = !!user?.healthPermissions?.ifFitnessConnected;
-	console.log(isConnected);
 
   const handleConnect = async () => {
     try {
@@ -19,12 +16,12 @@ const GoogleFitConnect = () => {
       }
     } catch (err) {
       console.error(err);
-      alert("Ошибка связи с сервером Хаксли 🦖");
+      alert(t('fit.error_connect'));
     }
   };
 
   const handleDisconnect = async () => {
-    if (!confirm("Отключить синхронизацию с Google Fit? Хаксли перестанет автоматически собирать данные.")) return;
+    if (!confirm(t('fit.disconnect_confirm'))) return;
 
     try {
       const res = await fetch(`${API_URL}/api/auth/google-fit/disconnect`, {
@@ -33,10 +30,10 @@ const GoogleFitConnect = () => {
       });
 
       if (res.ok) {
-        updateFitnessStatus(false); // Меняем стейт глобально, кнопка сразу переключится в "Подключить"
-        alert("Синхронизация отключена");
+        updateFitnessStatus(false);
+        alert(t('fit.disconnected_alert'));
       } else {
-        alert("Не удалось отключить синхронизацию на сервере");
+        alert(t('fit.disconnect_fail'));
       }
     } catch (err) {
       console.error(err);
@@ -61,11 +58,11 @@ const GoogleFitConnect = () => {
           </div>
 
           <div className="text-left">
-            <div className="text-sm font-bold text-gray-800">Синхронизация с устройствами</div>
+            <div className="text-sm font-bold text-gray-800">{t('fit.title')}</div>
             <div className="text-xs text-gray-400">
               {isConnected
-                ? "Шаги, Сон, Пульс импортируются автоматически"
-                : "Подключите Google Fit логгер"
+                ? t('fit.connected_desc')
+                : t('fit.disconnected_desc')
               }
             </div>
           </div>
@@ -76,14 +73,14 @@ const GoogleFitConnect = () => {
             onClick={handleDisconnect}
             className="text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl border border-red-100 transition-colors"
           >
-            Отключить
+            {t('fit.disconnect')}
           </button>
         ) : (
           <button
             onClick={handleConnect}
             className="text-xs font-bold text-green-600 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-xl border border-green-100 transition-colors"
           >
-            Подключить
+            {t('fit.connect')}
           </button>
         )}
       </div>

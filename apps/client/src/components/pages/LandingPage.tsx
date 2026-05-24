@@ -10,7 +10,6 @@ const LandingPage: React.FC = () => {
 		<div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-slate-800">
 			<div className="max-w-2xl w-full text-center space-y-8">
 
-				{/* Хаксли */}
 				<div className="flex justify-center">
 					<div className="w-64 h-64 bg-white rounded-3xl shadow-xl overflow-hidden flex items-center justify-center border-4 border-white">
 						<img
@@ -24,7 +23,7 @@ const LandingPage: React.FC = () => {
 				<div className="space-y-4">
 					<h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-[#245a86]">
 						<Trans i18nKey="landing.title">
-							Biohacksly <span className="text-emerald-500">скоро...</span>
+							Biohacksly <span className="text-emerald-500">coming soon...</span>
 						</Trans>
 					</h1>
 					<p className="text-lg text-slate-600 leading-relaxed">
