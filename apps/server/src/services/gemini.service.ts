@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import type { MetricValue } from "@biohacksly/shared";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
@@ -38,7 +39,7 @@ const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 //   }
 // };
 
-export const analyzeDailyLog = async (logData: any) => {
+export const analyzeDailyLog = async (logData: MetricValue[]) => {
   const prompt = `
     Ты — Biohacksly AI, персональный ассистент по биохакингу.
     Твоя задача: проанализировать данные пользователя за день и дать ОДИН короткий, но ценный инсайт или совет.

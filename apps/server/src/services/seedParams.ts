@@ -1,5 +1,6 @@
 import { ParamDefinition } from '../models/ParamDefinition';
 import { initialParams } from '../config/initialParams';
+import type { IParamDefinition } from "@biohacksly/shared";
 
 export const seedParamDefinitions = async (force = false) => {
   try {
@@ -17,7 +18,7 @@ export const seedParamDefinitions = async (force = false) => {
     );
 
     // Перебираем каждый параметр из файла конфигурации
-    for (const param of initialParams) {
+    for (const param of initialParams as IParamDefinition[]) {
       const formattedScaleLabels = param.scaleLabels
         ? new Map(Object.entries(param.scaleLabels))
         : undefined;

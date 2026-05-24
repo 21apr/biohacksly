@@ -1,15 +1,6 @@
-export interface IParamInitial {
-  slug: string;
-  name: string;
-  category: string;
-  type: 'group' | 'parameter';
-  dataType?: 'number' | 'boolean' | 'string' | 'scale' | 'time';
-  aiContext?: string;
-  scaleLabels?: Record<string, string>;
-  isActive: boolean;
-}
+import type { IParamDefinition } from "@biohacksly/shared";
 
-export const initialParams: IParamInitial[] = [
+export const initialParams: IParamDefinition[] = [
   // ==========================================
   // --- SLEEP (СОН) ---
   // ==========================================

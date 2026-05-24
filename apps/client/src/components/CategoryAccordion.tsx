@@ -1,15 +1,6 @@
 import React, { useState } from 'react';
 import { SmartInput } from './SmartInput';
-
-interface SchemaItem {
-  slug: string;
-  label: string;
-  category: string;
-  type: 'group' | 'parameter';
-  uiType: any;
-  value: any;
-  scaleLabels?: Record<string, string>;
-}
+import type { SchemaItem } from '@biohacksly/shared';
 
 interface CategoryAccordionProps {
   categoryName: string;

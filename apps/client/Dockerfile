@@ -6,13 +6,13 @@ WORKDIR /app
 # Копируем файлы для установки зависимостей всего монорепозитория
 COPY package*.json ./
 COPY apps/client/package*.json ./apps/client/
-# Если есть shared пакеты, добавь их сюда:
-# COPY packages/shared ./packages/shared
+COPY packages/shared/package*.json ./packages/shared/
 
 RUN npm install
 
 # Копируем исходный код
 COPY apps/client ./apps/client
+COPY packages/shared ./packages/shared
 
 # Собираем проект
 WORKDIR /app/apps/client

@@ -3,17 +3,17 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Копируем package.json всего монорепозитория и серверной части
+# Копируем package.json всего монорепозитория, серверной части и shared-пакета
 COPY package*.json ./
 COPY apps/server/package*.json ./apps/server/
+COPY packages/shared/package*.json ./packages/shared/
 
 # Устанавливаем все зависимости (включая devDependencies для компиляции TS)
 RUN npm install
 
-# Копируем исходный код сервера
+# Копируем исходный код сервера и shared-пакет
 COPY apps/server ./apps/server
-# Если у тебя есть общие пакеты в packages/, их тоже нужно будет скопировать здесь
-# COPY packages ./packages
+COPY packages/shared ./packages/shared
 
 # Переходим в директорию сервера и билдим TS в JS
 WORKDIR /app/apps/server

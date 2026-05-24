@@ -3,18 +3,9 @@ import { DatePicker } from './DatePicker';
 import { CategoryAccordion } from './CategoryAccordion';
 import { NoteModal } from './NoteModal';
 import GoogleFitConnect from './GoogleFitConnect';
+import type { SchemaItem } from '@biohacksly/shared';
 
 const API_URL = import.meta.env.VITE_API_URL;
-
-interface SchemaItem {
-  slug: string;
-  label: string;
-  category: string;
-  type: 'group' | 'parameter';
-  uiType: any;
-  value: any;
-  scaleLabels?: Record<string, string>;
-}
 
 const Dashboard = () => {
   // Инициализируем текущей датой в формате YYYY-MM-DD

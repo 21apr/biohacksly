@@ -1,19 +1,15 @@
 import React from 'react';
+import type { SchemaItem } from '@biohacksly/shared';
 
 interface SmartInputProps {
-  item: {
-    slug: string;
-    label: string;
-    uiType: 'number' | 'boolean' | 'string' | 'scale' | 'time';
-    value: any; // Может быть примитивом или объектом { value, note }
-    scaleLabels?: Record<string, string>;
-  };
+  item: SchemaItem;
   onChange: (slug: string, newValue: any) => void;
-  onOpenNote: (slug: string, label: string, currentNote: string) => void; // Вызов модалки заметок
+  onOpenNote: (slug: string, label: string, currentNote: string) => void;
 }
 
 export const SmartInput: React.FC<SmartInputProps> = ({ item, onChange, onOpenNote }) => {
   const { uiType, label, value, slug, scaleLabels } = item;
+  if (!uiType) return null;
 
   // Хелперы для безопасного извлечения чистого значения и заметки
   const dataValue = value && typeof value === 'object' && 'value' in value ? value.value : value;

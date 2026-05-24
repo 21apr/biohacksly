@@ -2,6 +2,7 @@ import { Router, Response } from "express";
 import { protect } from "../middlewares/auth";
 import { Log } from "../models/DailyLog";
 import { ParamDefinition } from "../models/ParamDefinition";
+import type { SchemaItem, MetricValue } from "@biohacksly/shared";
 
 const router = Router();
 
@@ -19,7 +20,7 @@ router.get("/daily-schema", protect, async (req: any, res: Response) => {
       isActive: true
     });
 
-    const schema = activeDefinitions.map((param) => {
+    const schema: SchemaItem[] = activeDefinitions.map((param) => {
       const savedMetric = dailyLog?.metrics?.find((m: any) => m.slug === param.slug);
 
       let defaultValue: any = "";
@@ -40,7 +41,7 @@ router.get("/daily-schema", protect, async (req: any, res: Response) => {
               ? { value: savedMetric.value, note: savedMetric.note || "" }
               : { value: defaultValue, note: "" }),
         scaleLabels: param.scaleLabels
-          ? Object.fromEntries(param.scaleLabels)
+          ? Object.fromEntries(param.scaleLabels) as Record<string, string>
           : undefined,
       };
     });
@@ -64,11 +65,12 @@ router.post("/daily-save", protect, async (req: any, res: Response) => {
     const targetDate = new Date(date);
     targetDate.setUTCHours(0, 0, 0, 0);
 
-    const metricsToSave = schema
-      .filter((item: any) => item.type !== 'group')
-      .map((item: any) => {
-        const value = item.value && typeof item.value === 'object' && 'value' in item.value ? item.value.value : item.value;
-        const note = item.value && typeof item.value === 'object' && 'note' in item.value ? item.value.note : "";
+    const metricsToSave: MetricValue[] = (schema as SchemaItem[])
+      .filter((item) => item.type !== 'group')
+      .map((item) => {
+        const val = item.value as { value?: unknown; note?: string } | null;
+        const value = val && typeof val === 'object' && 'value' in val ? val.value : item.value;
+        const note = val && typeof val === 'object' && 'note' in val ? (val.note ?? "") : "";
 
         return {
           slug: item.slug,
@@ -76,7 +78,7 @@ router.post("/daily-save", protect, async (req: any, res: Response) => {
           note: note.trim()
         };
       })
-      .filter((metric: any) => {
+      .filter((metric: MetricValue) => {
         if (metric.note !== "") return true;
         if (metric.value === "" || metric.value === null || metric.value === undefined) return false;
         return true;

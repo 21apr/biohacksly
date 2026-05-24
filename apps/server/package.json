@@ -9,6 +9,7 @@
     "seed-update": "ts-node -r dotenv/config src/scripts/force-seed.ts dotenv_config_path=../../.env"
   },
   "dependencies": {
+    "@biohacksly/shared": "*",
     "@google/generative-ai": "^0.24.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

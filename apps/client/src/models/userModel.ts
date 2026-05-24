@@ -1,4 +1,1 @@
-export interface User {
-  name: string;
-  picture: string;
-}
+export type { IUser as User } from "@biohacksly/shared";
