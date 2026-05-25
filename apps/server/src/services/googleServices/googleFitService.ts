@@ -8,14 +8,11 @@ const createOAuthClient = () => {
   );
 };
 
-// ==========================================
-// 1. УНИВЕРСАЛЬНЫЙ АГРЕГАТОР ЧИСЛОВЫХ МЕТРИК
-// ==========================================
 async function fetchDailyNumericMetric(
   refreshToken: string,
   dateStr: string,
   dataTypeName: string,
-  valueType: 'intVal' | 'fpVal' // целое число или дробное (для веса/пульса)
+  valueType: 'intVal' | 'fpVal'
 ): Promise<number> {
   const oauth2Client = createOAuthClient();
   oauth2Client.setCredentials({ refresh_token: refreshToken });
@@ -40,50 +37,40 @@ async function fetchDailyNumericMetric(
 
     if (!valueObj) return 0;
 
-    // Возвращаем либо целое, либо дробное число (округляя до 1 знака)
     return valueType === 'intVal' ? (valueObj.intVal || 0) : Math.round((valueObj.fpVal || 0) * 10) / 10;
   } catch (error: any) {
-    console.error(`[FitService] Ошибка чтения ${dataTypeName}:`, error.message);
-    return 0; // Возвращаем 0, чтобы из-за одного упавшего запроса не ломался весь лог
+    console.error(`[FitService] Error reading ${dataTypeName}:`, error.message);
+    return 0;
   }
 }
 
-// ==========================================
-// 2. ЭКСПОРТИРУЕМЫЕ МЕТОДЫ (Просто вызываем комбайн одной строкой!)
-// ==========================================
-
-// Всего шагов
 export const getSteps = (token: string, date: string) =>
   fetchDailyNumericMetric(token, date, "com.google.step_count.delta", "intVal");
 
-// Минуты активности (Move Minutes)
 export const getActiveMinutes = (token: string, date: string) =>
   fetchDailyNumericMetric(token, date, "com.google.active_minutes", "intVal");
 
-// Средний пульс за день
 export const getAverageHeartRate = (token: string, date: string) =>
   fetchDailyNumericMetric(token, date, "com.google.heart_rate.summary", "fpVal");
 
-
-// ==========================================
-// 3. СПЕЦИФИЧЕСКИЕ ДАННЫЕ (Сессии и прогулки)
-// ==========================================
-
 export interface IFitSession {
   name: string;
-  activityType: number; // Google кодирует типы (7 - ходьба, 8 - бег и т.д.)
+  activityType: number;
   startTime: string;
   endTime: string;
   durationMin: number;
 }
 
-// Получение списка отдельных прогулок / тренировок
+function formatTime(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+}
+
 export const getDailySessions = async (refreshToken: string, dateStr: string): Promise<IFitSession[]> => {
   const oauth2Client = createOAuthClient();
   oauth2Client.setCredentials({ refresh_token: refreshToken });
   const fitness = google.fitness({ version: "v1", auth: oauth2Client });
 
-  // Берем временной промежуток в формате ISO String, как требует эндпоинт sessions
   const startTime = new Date(`${dateStr}T00:00:00Z`).toISOString();
   const endTime = new Date(`${dateStr}T23:59:59Z`).toISOString();
 
@@ -102,15 +89,15 @@ export const getDailySessions = async (refreshToken: string, dateStr: string): P
       const durationMin = Math.round((endMs - startMs) / 1000 / 60);
 
       return {
-        name: s.name || "Активность",
-        activityType: s.activityType || 7, // 7 — стандартный код Walking в Google
-        startTime: new Date(startMs).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-        endTime: new Date(endMs).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+        name: s.name || "Activity",
+        activityType: s.activityType || 7,
+        startTime: formatTime(startMs),
+        endTime: formatTime(endMs),
         durationMin
       };
     });
   } catch (error: any) {
-    console.error("[FitService] Ошибка чтения сессий:", error.message);
+    console.error("[FitService] Error reading sessions:", error.message);
     return [];
   }
 };

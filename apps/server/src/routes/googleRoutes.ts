@@ -2,9 +2,17 @@ import express, { NextFunction } from "express";
 import { google } from "googleapis";
 import { authGoogle } from "../services/auth.service";
 import { User } from "../models/User";
+import { Log } from "../models/DailyLog";
 import { protect } from "../middlewares/auth";
 import { AppError } from "../middlewares/errorHandler";
-import { encryptToken } from "../scripts/crypto";
+import { encryptToken, decryptToken } from "../scripts/crypto";
+import {
+  getSteps,
+  getActiveMinutes,
+  getAverageHeartRate,
+  getDailySessions,
+} from "../services/googleServices/googleFitService";
+import type { MetricValue } from "@biohacksly/shared";
 
 const router = express.Router();
 
@@ -122,6 +130,61 @@ router.post("/google-fit/disconnect", protect, async (req: any, res, next: NextF
     await user.save();
 
     res.json({ success: true, message: "Google Fit disconnected successfully" });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/google-fit/sync", protect, async (req: any, res, next: NextFunction) => {
+  try {
+    const userId = req.user.userId;
+    const dateStr: string = req.body.date || new Date().toISOString().split('T')[0];
+
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new AppError("User not found", 404);
+    }
+
+    if (!user.healthPermissions?.ifFitnessConnected || !user.googleRefreshToken?.encryptedData || !user.googleRefreshToken?.iv) {
+      throw new AppError("Google Fit is not connected", 400);
+    }
+
+    const refreshToken = decryptToken(
+      user.googleRefreshToken.encryptedData,
+      user.googleRefreshToken.iv
+    );
+
+    const [steps, activeMinutes, avgHeartRate, sessions] = await Promise.all([
+      getSteps(refreshToken, dateStr),
+      getActiveMinutes(refreshToken, dateStr),
+      getAverageHeartRate(refreshToken, dateStr),
+      getDailySessions(refreshToken, dateStr),
+    ]);
+
+    const metrics: MetricValue[] = [
+      { slug: "googleFit.steps", value: steps, note: "" },
+      { slug: "googleFit.activeMinutes", value: activeMinutes, note: "" },
+      { slug: "googleFit.avgHeartRate", value: avgHeartRate, note: "" },
+      { slug: "googleFit.sessions", value: sessions.length, note: sessions.map(s => `${s.name} ${s.durationMin}min`).join(", ") },
+    ];
+
+    const targetDate = new Date(dateStr);
+    targetDate.setUTCHours(0, 0, 0, 0);
+
+    const existingLog = await Log.findOne({ userId, date: targetDate });
+    const existingMetrics = existingLog?.metrics || [];
+    const filteredMetrics = existingMetrics.filter(
+      (m: any) => !m.slug.startsWith("googleFit.")
+    );
+    const mergedMetrics = [...filteredMetrics, ...metrics];
+
+    await Log.findOneAndUpdate(
+      { userId, date: targetDate },
+      { $set: { metrics: mergedMetrics } },
+      { upsert: true }
+    );
+
+    res.json({ success: true, metrics });
   } catch (error) {
     next(error);
   }
