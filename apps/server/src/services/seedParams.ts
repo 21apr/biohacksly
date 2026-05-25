@@ -4,27 +4,30 @@ import type { IParamDefinition } from "@biohacksly/shared";
 
 export const seedParamDefinitions = async (force = false) => {
   try {
-    const count = await ParamDefinition.countDocuments();
-
-    // Если force === false и данные есть — ничего не делаем (старое поведение при старте сервера)
-    if (count > 0 && !force) {
-      console.log('📖 Справочник параметров уже содержит данные. Пропускаю сидирование.');
-      return;
-    }
-
-    console.log(force
-      ? '🚀 Принудительное обновление справочника Biohacksly... 🦖'
-      : '🌱 Начальное сидирование справочника Biohacksly... 🦖'
+    const existingSlugs = new Set(
+      (await ParamDefinition.find({}, { slug: 1 }).lean()).map((p: any) => p.slug)
     );
 
-    // Перебираем каждый параметр из файла конфигурации
-    for (const param of initialParams as IParamDefinition[]) {
+    const missing = initialParams.filter((p) => !existingSlugs.has(p.slug));
+
+    if (existingSlugs.size === 0) {
+      console.log('🌱 Начальное сидирование справочника Biohacksly... 🦖');
+    } else if (force) {
+      console.log('🚀 Принудительное обновление справочника Biohacksly... 🦖');
+    } else if (missing.length === 0) {
+      console.log('📖 Справочник параметров актуален. Пропускаю сидирование.');
+      return;
+    } else {
+      console.log(`➕ Добавляю ${missing.length} новых параметров...`);
+    }
+
+    const toSeed = force ? initialParams : missing;
+
+    for (const param of toSeed as IParamDefinition[]) {
       const formattedScaleLabels = param.scaleLabels
         ? new Map(Object.entries(param.scaleLabels))
         : undefined;
 
-      // findOneAndUpdate с флагом upsert: true делает магию:
-      // если slug найден — обновляет поля, если нет — создает новую запись
       await ParamDefinition.findOneAndUpdate(
         { slug: param.slug },
         {

@@ -86,6 +86,22 @@ const Dashboard = () => {
     setNoteModal(prev => ({ ...prev, isOpen: false }));
   };
 
+  const refreshSchema = () => {
+    setLoading(true);
+    fetch(`${API_URL}/api/user/daily-schema?date=${selectedDate}`, {
+      credentials: 'include',
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        setSchema(data.schema || []);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Error loading schema:", err);
+        setLoading(false);
+      });
+  };
+
   const groupedSchema = schema.reduce<Record<string, SchemaItem[]>>((acc, item) => {
     if (!acc[item.category]) {
       acc[item.category] = [];
@@ -99,7 +115,7 @@ const Dashboard = () => {
       <h1 className="text-2xl font-black text-green-800 tracking-tight text-center">
         {t('dashboard.title')}
       </h1>
-      <GoogleFitConnect />
+      <GoogleFitConnect date={selectedDate} onSyncComplete={refreshSchema} />
       <DatePicker selectedDate={selectedDate} onChange={setSelectedDate} />
 
       {loading ? (

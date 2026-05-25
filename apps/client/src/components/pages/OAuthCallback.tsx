@@ -35,6 +35,12 @@ export const OAuthCallback = () => {
         .then((data) => {
           if (data.success) {
             setStatus('success');
+
+            fetch(`${API_URL}/api/auth/google-fit/sync`, {
+              method: 'POST',
+              credentials: 'include',
+            }).catch(() => {});
+
             setTimeout(() => {
               navigate('/');
             }, 2000);

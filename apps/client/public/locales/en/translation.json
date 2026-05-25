@@ -42,7 +42,11 @@
     "callback_auto_sync": "Data will now sync automatically.",
     "callback_returning": "Returning to dashboard...",
     "callback_error": "Something went wrong",
-    "callback_return_btn": "Return to dashboard"
+    "callback_return_btn": "Return to dashboard",
+    "sync_now": "Sync now",
+    "syncing": "Syncing...",
+    "sync_success": "Google Fit data synced! Reloading dashboard.",
+    "sync_fail": "Failed to sync Google Fit data"
   },
   "notes": {
     "title": "Marginal Note",

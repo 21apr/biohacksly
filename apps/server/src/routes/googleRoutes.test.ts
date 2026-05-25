@@ -138,10 +138,10 @@ describe("POST /api/auth/google-fit/sync", () => {
     expect(res.body.success).toBe(true);
     expect(res.body.metrics).toHaveLength(4);
 
-    const stepsMetric = res.body.metrics.find((m: any) => m.slug === "googleFit.steps");
+    const stepsMetric = res.body.metrics.find((m: any) => m.slug === "activity.steps");
     expect(stepsMetric.value).toBe(5000);
 
-    const sessionsMetric = res.body.metrics.find((m: any) => m.slug === "googleFit.sessions");
+    const sessionsMetric = res.body.metrics.find((m: any) => m.slug === "activity.sessions");
     expect(sessionsMetric.value).toBe(1);
     expect(sessionsMetric.note).toContain("Walk");
   });
@@ -161,7 +161,7 @@ describe("POST /api/auth/google-fit/sync", () => {
     vi.mocked(Log.findOne).mockResolvedValue({
       metrics: [
         { slug: "sleep.duration", value: "8h", note: "" },
-        { slug: "googleFit.steps", value: 0, note: "" },
+        { slug: "activity.steps", value: 0, note: "" },
       ],
     } as any);
     vi.mocked(Log.findOneAndUpdate).mockResolvedValue({} as any);
@@ -180,6 +180,6 @@ describe("POST /api/auth/google-fit/sync", () => {
 
     expect(updatedMetrics).toHaveLength(5);
     expect(updatedMetrics.find((m: any) => m.slug === "sleep.duration")).toBeTruthy();
-    expect(updatedMetrics.find((m: any) => m.slug === "googleFit.steps").value).toBe(5000);
+    expect(updatedMetrics.find((m: any) => m.slug === "activity.steps").value).toBe(5000);
   });
 });

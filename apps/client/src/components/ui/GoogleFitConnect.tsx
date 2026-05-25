@@ -1,11 +1,18 @@
+import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { API_URL } from '../../config';
 import { useTranslation } from 'react-i18next';
 
-const GoogleFitConnect = () => {
+interface GoogleFitConnectProps {
+  date?: string;
+  onSyncComplete?: () => void;
+}
+
+const GoogleFitConnect = ({ date, onSyncComplete }: GoogleFitConnectProps) => {
   const { t } = useTranslation();
   const { user, updateFitnessStatus } = useAuth();
   const isConnected = !!user?.healthPermissions?.ifFitnessConnected;
+  const [syncing, setSyncing] = useState(false);
 
   const handleConnect = async () => {
     try {
@@ -37,6 +44,30 @@ const GoogleFitConnect = () => {
       }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      const res = await fetch(`${API_URL}/api/auth/google-fit/sync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: date || new Date().toISOString().split('T')[0] }),
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (data.success) {
+        onSyncComplete?.();
+        alert(t('fit.sync_success'));
+      } else {
+        alert(data.error || t('fit.sync_fail'));
+      }
+    } catch (err) {
+      console.error(err);
+      alert(t('fit.sync_fail'));
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -84,6 +115,16 @@ const GoogleFitConnect = () => {
           </button>
         )}
       </div>
+
+      {isConnected && (
+        <button
+          onClick={handleSync}
+          disabled={syncing}
+          className="w-full text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 px-3 py-2 rounded-xl border border-green-200 transition-colors disabled:opacity-50"
+        >
+          {syncing ? t('fit.syncing') : t('fit.sync_now')}
+        </button>
+      )}
     </div>
   );
 };

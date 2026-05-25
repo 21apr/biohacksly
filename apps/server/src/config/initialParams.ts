@@ -27,6 +27,9 @@ export const initialParams: IParamDefinition[] = [
   { slug: "activity.gym_session.sauna_min", name: "Время в сауне (мин)", category: "activity", type: "parameter", dataType: "number", isActive: true },
 
   { slug: "activity.steps", name: "Количество шагов за день", category: "activity", type: "parameter", dataType: "number", isActive: true },
+  { slug: "activity.activeMinutes", name: "Минуты активности (Google Fit)", category: "activity", type: "parameter", dataType: "number", isActive: true },
+  { slug: "activity.avgHeartRate", name: "Средний пульс (Google Fit)", category: "activity", type: "parameter", dataType: "number", isActive: true },
+  { slug: "activity.sessions", name: "Тренировки (Google Fit)", category: "activity", type: "parameter", dataType: "number", isActive: true },
   { slug: "activity.nature_walk", name: "Прогулка на природе", category: "activity", type: "parameter", dataType: "boolean", isActive: true },
 
   // ==========================================

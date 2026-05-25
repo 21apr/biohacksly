@@ -31,8 +31,19 @@ const SCOPES = [
   "https://www.googleapis.com/auth/fitness.location.read",
 ];
 
-router.get("/me", protect, (req: any, res) => {
-  res.json({ authenticated: true, user: req.user });
+router.get("/me", protect, async (req: any, res, next: NextFunction) => {
+  try {
+    const user = await User.findById(req.user.userId).lean();
+    if (!user) {
+      throw new AppError("User not found", 404);
+    }
+    res.json({
+      authenticated: true,
+      user: { ...user, userId: user._id },
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.post("/google", async (req, res, next: NextFunction) => {
@@ -162,19 +173,20 @@ router.post("/google-fit/sync", protect, async (req: any, res, next: NextFunctio
     ]);
 
     const metrics: MetricValue[] = [
-      { slug: "googleFit.steps", value: steps, note: "" },
-      { slug: "googleFit.activeMinutes", value: activeMinutes, note: "" },
-      { slug: "googleFit.avgHeartRate", value: avgHeartRate, note: "" },
-      { slug: "googleFit.sessions", value: sessions.length, note: sessions.map(s => `${s.name} ${s.durationMin}min`).join(", ") },
+      { slug: "activity.steps", value: steps, note: "" },
+      { slug: "activity.activeMinutes", value: activeMinutes, note: "" },
+      { slug: "activity.avgHeartRate", value: avgHeartRate, note: "" },
+      { slug: "activity.sessions", value: sessions.length, note: sessions.map(s => `${s.name} ${s.durationMin}min`).join(", ") },
     ];
 
     const targetDate = new Date(dateStr);
     targetDate.setUTCHours(0, 0, 0, 0);
 
+    const syncSlugs = new Set(metrics.map(m => m.slug));
     const existingLog = await Log.findOne({ userId, date: targetDate });
     const existingMetrics = existingLog?.metrics || [];
     const filteredMetrics = existingMetrics.filter(
-      (m: any) => !m.slug.startsWith("googleFit.")
+      (m: any) => !syncSlugs.has(m.slug)
     );
     const mergedMetrics = [...filteredMetrics, ...metrics];
 
